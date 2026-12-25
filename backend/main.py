@@ -1,8 +1,8 @@
+import threading
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from routers import auth, agents, analytics, admin, events, sponsors
-from llm.gateway import init_llm_gateway
 
 app = FastAPI(
     title="SponsorAI API",
@@ -18,10 +18,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Initialize LiteLLM + Langfuse on startup
+
+def _prewarm():
+    """Pre-import litellm in a background thread so the first user request is fast."""
+    try:
+        from llm.gateway import init_llm_gateway
+        init_llm_gateway()
+    except Exception:
+        pass  # non-fatal — will retry on first real request
+
+
 @app.on_event("startup")
 async def startup_event():
-    init_llm_gateway()
+    threading.Thread(target=_prewarm, daemon=True).start()
+
 
 
 # Routers

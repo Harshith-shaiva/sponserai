@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   ArrowLeft, Brain, Users, MessageSquare, Loader2, CheckCircle,
-  AlertCircle, Building2, Globe, Star
+  AlertCircle, Building2, Globe, Star, Calendar, MapPin, Coins,
+  Cpu, Leaf, HeartPulse, GraduationCap, Zap, ArrowRight,
 } from 'lucide-react'
 import api from '@/lib/api'
-import { formatDate, getScoreColor, getScoreLabel } from '@/lib/utils'
+import { formatDate, getScoreLabel } from '@/lib/utils'
 
 interface Event {
   id: string
@@ -32,6 +33,37 @@ interface Match {
 }
 
 type AgentStatus = 'idle' | 'running' | 'done' | 'error'
+
+// ── Domain config ─────────────────────────────────────────────────────────────
+const domainCfg: Record<string, { icon: React.ElementType; gradient: string; accent: string; ring: string }> = {
+  Technology:  { icon: Cpu,          gradient: 'from-blue-600/40 to-cyan-600/20',     accent: 'text-blue-400',    ring: 'ring-blue-500/40' },
+  Environment: { icon: Leaf,         gradient: 'from-emerald-600/40 to-green-600/20', accent: 'text-emerald-400', ring: 'ring-emerald-500/40' },
+  Finance:     { icon: Coins,        gradient: 'from-orange-600/40 to-amber-600/20',  accent: 'text-orange-400',  ring: 'ring-orange-500/40' },
+  Healthcare:  { icon: HeartPulse,   gradient: 'from-rose-600/40 to-pink-600/20',     accent: 'text-rose-400',    ring: 'ring-rose-500/40' },
+  Education:   { icon: GraduationCap,gradient: 'from-cyan-600/40 to-sky-600/20',      accent: 'text-cyan-400',    ring: 'ring-cyan-500/40' },
+  'AI/ML':     { icon: Zap,          gradient: 'from-violet-600/40 to-purple-600/20', accent: 'text-violet-400',  ring: 'ring-violet-500/40' },
+  default:     { icon: Globe,        gradient: 'from-indigo-600/40 to-blue-600/20',   accent: 'text-indigo-400',  ring: 'ring-indigo-500/40' },
+}
+function getDC(d: string) { return domainCfg[d] ?? domainCfg.default }
+
+function scoreColor(score: number) {
+  if (score >= 85) return 'text-emerald-400 bg-emerald-500/15 ring-emerald-500/30'
+  if (score >= 65) return 'text-amber-400 bg-amber-500/15 ring-amber-500/30'
+  return 'text-red-400 bg-red-500/15 ring-red-500/30'
+}
+
+const statusMeta: Record<string, string> = {
+  draft:   'bg-slate-700/50 text-slate-300 border border-slate-600/40',
+  active:  'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+  matched: 'bg-blue-500/15 text-blue-400 border border-blue-500/30',
+  closed:  'bg-purple-500/15 text-purple-400 border border-purple-500/30',
+}
+
+const matchStatusCls: Record<string, string> = {
+  pending:  'bg-amber-500/15 text-amber-400 border border-amber-500/30',
+  approved: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30',
+  rejected: 'bg-red-500/15 text-red-400 border border-red-500/30',
+}
 
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -69,7 +101,7 @@ export default function EventDetailPage() {
       toast.success('Discovery complete! Sponsors found.')
       setDiscoveryStatus('done')
     } catch {
-      toast.error('Discovery failed. Please try again.')
+      toast.error('Discovery failed. Check your GROQ_API_KEY.')
       setDiscoveryStatus('error')
     }
   }
@@ -102,162 +134,227 @@ export default function EventDetailPage() {
 
   if (loadingEvent) {
     return (
-      <div className="p-8 flex items-center justify-center h-64">
-        <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+      <div className="p-8 min-h-screen bg-slate-950 flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-blue-400 mx-auto mb-3" />
+          <p className="text-slate-500 text-sm">Loading event…</p>
+        </div>
       </div>
     )
   }
 
   if (!event) return null
 
+  const dc = getDC(event.domain)
+  const DomainIcon = dc.icon
+
   return (
-    <div className="p-8">
+    <div className="p-6 md:p-8 min-h-screen bg-slate-950 text-white">
+
+      {/* Back */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 mb-6 transition-colors"
+        className="flex items-center gap-2 text-sm text-slate-500 hover:text-white mb-6 transition-colors animate-fade-in-down"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Events
       </button>
 
-      {/* Event header */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900">{event.title}</h1>
-            <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-              <span>{event.domain}</span>
-              <span>·</span>
-              <span>{formatDate(event.date)}</span>
-              <span>·</span>
-              <span>{event.location}</span>
-              <span>·</span>
-              <span>{event.audience_size.toLocaleString()} attendees</span>
-              <span>·</span>
-              <span>Budget: {event.budget_range}</span>
+      {/* ── Event hero ── */}
+      <div className={`glass border ${dc.ring} rounded-2xl overflow-hidden mb-6 animate-fade-in-up`}>
+        <div className={`bg-gradient-to-br ${dc.gradient} px-6 py-7 relative`}>
+          <div className="absolute inset-0 bg-black/20" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className={`w-12 h-12 rounded-2xl bg-black/30 backdrop-blur ring-1 ${dc.ring} flex items-center justify-center flex-shrink-0`}>
+                <DomainIcon className={`w-6 h-6 ${dc.accent}`} />
+              </div>
+              <div>
+                <h1 className="text-xl font-black text-white leading-tight">{event.title}</h1>
+                <span className={`inline-block mt-1.5 text-xs px-2.5 py-1 rounded-full font-semibold capitalize ${statusMeta[event.status] ?? statusMeta.draft}`}>
+                  {event.status}
+                </span>
+              </div>
             </div>
+            <Link
+              to="/organizer/proposals"
+              className="hidden sm:flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors flex-shrink-0"
+            >
+              View Proposals <ArrowRight className="w-3 h-3" />
+            </Link>
           </div>
-          <span className="text-xs px-3 py-1 rounded-full bg-green-100 text-green-700 font-medium capitalize">
-            {event.status}
-          </span>
         </div>
-        <p className="text-gray-600 mt-4 text-sm leading-relaxed">{event.description}</p>
+
+        {/* Meta strip */}
+        <div className="px-6 py-4 grid grid-cols-2 md:grid-cols-4 gap-4 border-t border-white/5">
+          {[
+            { icon: Calendar, label: 'Date',       value: formatDate(event.date) },
+            { icon: MapPin,   label: 'Location',   value: event.location },
+            { icon: Users,    label: 'Audience',   value: `${event.audience_size.toLocaleString()} participants` },
+            { icon: Coins,    label: 'Budget',     value: event.budget_range },
+          ].map((item) => (
+            <div key={item.label} className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center flex-shrink-0">
+                <item.icon className="w-3.5 h-3.5 text-slate-400" />
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">{item.label}</p>
+                <p className="text-xs font-semibold text-white">{item.value}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="px-6 py-4 border-t border-white/5">
+          <p className="text-sm text-slate-300 leading-relaxed">{event.description}</p>
+        </div>
       </div>
 
-      {/* AI Agent Pipeline */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6 mb-6">
-        <h2 className="text-base font-semibold text-gray-900 mb-4">AI Agent Pipeline</h2>
-        <div className="flex items-center gap-4">
-          {/* Step 1: Discovery */}
-          <div className="flex-1 border border-gray-200 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Brain className="w-4 h-4 text-blue-600" />
-              <span className="text-sm font-medium text-gray-900">Step 1: Discovery</span>
+      {/* ── AI Agent Pipeline ── */}
+      <div className="glass border border-white/10 rounded-2xl p-5 mb-6 animate-fade-in-up delay-100">
+        <div className="flex items-center gap-2 mb-5">
+          <Zap className="w-4 h-4 text-blue-400" />
+          <h2 className="text-sm font-semibold text-white">AI Agent Pipeline</h2>
+          <span className="text-xs text-slate-500 ml-1">— run in order to find and contact sponsors</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+          {/* Step 1 */}
+          <div className="bg-blue-500/5 ring-1 ring-blue-500/20 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 rounded-lg bg-blue-500/15 flex items-center justify-center">
+                <Brain className="w-3.5 h-3.5 text-blue-400" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-blue-400">Step 1 · Discovery</p>
+                <p className="text-xs text-slate-500">Groq llama3-70b</p>
+              </div>
+              <span className="ml-auto text-lg font-black text-slate-700">1</span>
             </div>
-            <p className="text-xs text-gray-500 mb-3">Find potential sponsors using Groq llama3-70b</p>
+            <p className="text-xs text-slate-500 mb-3 leading-relaxed">Find potential sponsors using AI web discovery</p>
             <button
               onClick={runDiscovery}
               disabled={discoveryStatus === 'running'}
-              className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className={`w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
+                discoveryStatus === 'done'
+                  ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
+                  : discoveryStatus === 'error'
+                  ? 'bg-red-500/15 text-red-400 ring-1 ring-red-500/30'
+                  : 'bg-blue-600 hover:bg-blue-500 text-white hover:shadow-lg hover:shadow-blue-500/25'
+              } disabled:opacity-50`}
             >
-              {discoveryStatus === 'running' ? (
-                <><Loader2 className="w-3 h-3 animate-spin" /> Running...</>
-              ) : discoveryStatus === 'done' ? (
-                <><CheckCircle className="w-3 h-3" /> Done</>
-              ) : discoveryStatus === 'error' ? (
-                <><AlertCircle className="w-3 h-3" /> Retry</>
-              ) : (
-                'Run Discovery'
-              )}
+              {discoveryStatus === 'running' ? <><Loader2 className="w-3 h-3 animate-spin" /> Running…</>
+                : discoveryStatus === 'done' ? <><CheckCircle className="w-3 h-3" /> Done</>
+                : discoveryStatus === 'error' ? <><AlertCircle className="w-3 h-3" /> Retry Discovery</>
+                : 'Run Discovery'}
             </button>
           </div>
 
-          <div className="text-gray-300 text-xl">→</div>
+          {/* Arrow */}
+          <div className="hidden md:flex items-center justify-center">
+            <ArrowRight className="w-5 h-5 text-slate-700" />
+          </div>
 
-          {/* Step 2: Matchmaking */}
-          <div className="flex-1 border border-gray-200 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Users className="w-4 h-4 text-purple-600" />
-              <span className="text-sm font-medium text-gray-900">Step 2: Matchmaking</span>
+          {/* Step 2 */}
+          <div className="bg-purple-500/5 ring-1 ring-purple-500/20 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 rounded-lg bg-purple-500/15 flex items-center justify-center">
+                <Users className="w-3.5 h-3.5 text-purple-400" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-purple-400">Step 2 · Matchmaking</p>
+                <p className="text-xs text-slate-500">Groq mixtral-8x7b</p>
+              </div>
+              <span className="ml-auto text-lg font-black text-slate-700">2</span>
             </div>
-            <p className="text-xs text-gray-500 mb-3">Score compatibility using ChromaDB + Groq mixtral</p>
+            <p className="text-xs text-slate-500 mb-3 leading-relaxed">Score compatibility with ChromaDB + LLM reasoning</p>
             <button
               onClick={runMatchmaking}
               disabled={matchingStatus === 'running' || discoveryStatus === 'idle'}
-              className="w-full flex items-center justify-center gap-2 bg-purple-600 text-white py-2 rounded-lg text-sm font-medium hover:bg-purple-700 disabled:opacity-50 transition-colors"
+              className={`w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
+                matchingStatus === 'done'
+                  ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
+                  : 'bg-purple-600 hover:bg-purple-500 text-white hover:shadow-lg hover:shadow-purple-500/25'
+              } disabled:opacity-50`}
             >
-              {matchingStatus === 'running' ? (
-                <><Loader2 className="w-3 h-3 animate-spin" /> Scoring...</>
-              ) : matchingStatus === 'done' ? (
-                <><CheckCircle className="w-3 h-3" /> Done</>
-              ) : (
-                'Run Matchmaking'
-              )}
+              {matchingStatus === 'running' ? <><Loader2 className="w-3 h-3 animate-spin" /> Scoring…</>
+                : matchingStatus === 'done' ? <><CheckCircle className="w-3 h-3" /> Done</>
+                : 'Run Matchmaking'}
             </button>
           </div>
 
-          <div className="text-gray-300 text-xl">→</div>
-
-          {/* Step 3: Proposals */}
-          <div className="flex-1 border border-gray-200 rounded-lg p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <MessageSquare className="w-4 h-4 text-green-600" />
-              <span className="text-sm font-medium text-gray-900">Step 3: Proposals</span>
+          {/* Step 3 info */}
+          <div className="bg-emerald-500/5 ring-1 ring-emerald-500/20 rounded-xl p-4 md:col-start-3 md:row-start-1 md:col-span-1" style={{gridColumn: 3}}>
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center">
+                <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-emerald-400">Step 3 · Proposals</p>
+                <p className="text-xs text-slate-500">Groq llama3-70b</p>
+              </div>
+              <span className="ml-auto text-lg font-black text-slate-700">3</span>
             </div>
-            <p className="text-xs text-gray-500 mb-3">Generate AI proposals for selected sponsors</p>
-            <p className="text-xs text-gray-400">Select a sponsor below to generate a proposal</p>
+            <p className="text-xs text-slate-500 mb-3 leading-relaxed">Generate AI sponsorship proposals for matched sponsors below</p>
+            <p className="text-xs text-slate-600 italic">Click "Generate Proposal" on any match below ↓</p>
           </div>
         </div>
       </div>
 
-      {/* Matches */}
+      {/* ── Sponsor Matches ── */}
       {matches.length > 0 && (
-        <div className="bg-white border border-gray-200 rounded-xl">
-          <div className="p-6 border-b border-gray-100">
-            <h2 className="text-base font-semibold text-gray-900">
-              Sponsor Matches ({matches.length})
-            </h2>
+        <div className="glass border border-white/10 rounded-2xl animate-fade-in-up delay-200">
+          <div className="flex items-center justify-between p-5 border-b border-white/10">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Sponsor Matches</h2>
+              <p className="text-xs text-slate-500 mt-0.5">{matches.length} sponsors ranked by AI compatibility</p>
+            </div>
           </div>
-          <div className="divide-y divide-gray-100">
-            {matches.map((match) => (
-              <div key={match.id} className="p-5 flex items-center justify-between">
-                <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
-                    <Building2 className="w-5 h-5 text-gray-400" />
+          <div className="divide-y divide-white/5">
+            {matches.map((match, i) => (
+              <div key={match.id} className="flex items-start gap-4 p-5 hover:bg-white/5 transition-colors animate-fade-in-up" style={{ animationDelay: `${0.2 + i * 0.04}s` }}>
+                {/* Company icon + score */}
+                <div className="flex flex-col items-center gap-2 flex-shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-slate-800 ring-1 ring-white/10 flex items-center justify-center">
+                    <Building2 className="w-4 h-4 text-slate-400" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-3 mb-1">
-                      <span className="font-medium text-gray-900">{match.company_name}</span>
-                      <span className="text-xs text-gray-500">{match.industry}</span>
-                      {match.website && (
-                        <a
-                          href={match.website}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-blue-600 flex items-center gap-0.5 hover:underline"
-                        >
-                          <Globe className="w-3 h-3" /> Website
-                        </a>
-                      )}
-                    </div>
-                    <p className="text-xs text-gray-500 leading-relaxed max-w-lg">{match.rationale}</p>
+                  <div className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ring-1 ${scoreColor(match.compatibility_score)}`}>
+                    <Star className="w-3 h-3" />
+                    {match.compatibility_score}
                   </div>
+                  <p className="text-xs text-slate-600 text-center">{getScoreLabel(match.compatibility_score)}</p>
                 </div>
-                <div className="flex items-center gap-4 ml-4 flex-shrink-0">
-                  <div className="text-center">
-                    <div className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-semibold ${getScoreColor(match.compatibility_score)}`}>
-                      <Star className="w-3 h-3" />
-                      {match.compatibility_score}
-                    </div>
-                    <p className="text-xs text-gray-400 mt-0.5">{getScoreLabel(match.compatibility_score)}</p>
+
+                {/* Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-3 flex-wrap mb-1">
+                    <span className="font-bold text-white text-sm">{match.company_name}</span>
+                    <span className="text-xs text-slate-500 bg-slate-800 px-2 py-0.5 rounded-full">{match.industry}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${matchStatusCls[match.status] ?? matchStatusCls.pending}`}>
+                      {match.status}
+                    </span>
+                    {match.website && (
+                      <a
+                        href={match.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+                      >
+                        <Globe className="w-3 h-3" /> Website
+                      </a>
+                    )}
                   </div>
+                  <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">{match.rationale}</p>
+                </div>
+
+                {/* Generate proposal */}
+                <div className="flex-shrink-0">
                   <button
                     onClick={() => generateProposal(match.id)}
                     disabled={generatingProposal === match.id}
-                    className="flex items-center gap-2 bg-green-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 transition-colors"
+                    className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl text-xs font-bold disabled:opacity-50 transition-all hover:shadow-lg hover:shadow-emerald-500/25"
                   >
                     {generatingProposal === match.id ? (
-                      <><Loader2 className="w-3 h-3 animate-spin" /> Generating...</>
+                      <><Loader2 className="w-3 h-3 animate-spin" /> Generating…</>
                     ) : (
                       <><MessageSquare className="w-3 h-3" /> Generate Proposal</>
                     )}
@@ -266,6 +363,14 @@ export default function EventDetailPage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {matches.length === 0 && !loadingEvent && (
+        <div className="glass border border-white/10 rounded-2xl p-10 text-center animate-fade-in-up delay-200">
+          <Users className="w-10 h-10 text-slate-700 mx-auto mb-3" />
+          <p className="text-slate-400 font-medium text-sm">No matches yet</p>
+          <p className="text-slate-600 text-xs mt-1">Run Discovery then Matchmaking above to find sponsors</p>
         </div>
       )}
     </div>

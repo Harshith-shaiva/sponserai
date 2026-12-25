@@ -22,8 +22,14 @@ ANALYTICS_MODEL = "groq/qwen/qwen3.8-27b"
 GUARDRAIL_MODEL = "groq/qwen/qwen3.8-27b"
 
 
+_gateway_initialized = False
+
+
 def init_llm_gateway():
     """Initialize LiteLLM with Groq API key and Langfuse observability callback."""
+    global _gateway_initialized
+    if _gateway_initialized:
+        return
     settings = get_settings()
 
     os.environ["GROQ_API_KEY"] = settings.groq_api_key
@@ -36,8 +42,8 @@ def init_llm_gateway():
         litellm.success_callback = ["langfuse"]
         litellm.failure_callback = ["langfuse"]
 
-    # Fallback: if primary Groq model fails, retry with mixtral
     litellm.set_verbose = False
+    _gateway_initialized = True
 
 
 def chat_completion(
@@ -60,6 +66,7 @@ def chat_completion(
     Returns:
         LiteLLM ModelResponse object.
     """
+    init_llm_gateway()  # no-op after first call
     kwargs: dict = {
         "model": model,
         "messages": messages,

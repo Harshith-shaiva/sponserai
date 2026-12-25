@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, Users, FileText, TrendingUp, Plus, ArrowRight, Search, MessageSquare, BarChart3, Zap } from 'lucide-react'
+import {
+  Calendar, Users, FileText, TrendingUp, Plus, ArrowRight, Search,
+  MessageSquare, BarChart3, Zap, Lightbulb, Cpu, Leaf, Coins,
+  HeartPulse, GraduationCap, Rocket, ChevronRight,
+} from 'lucide-react'
 import api from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
 import { formatDate } from '@/lib/utils'
@@ -26,6 +30,16 @@ const agentPipeline = [
   { icon: Users,         name: 'Matchmaking',   model: 'mixtral-8x7b',    color: 'text-purple-400',  bg: 'bg-purple-500/10',  ring: 'ring-purple-500/30' },
   { icon: MessageSquare, name: 'Communication', model: 'llama3-70b',      color: 'text-emerald-400', bg: 'bg-emerald-500/10', ring: 'ring-emerald-500/30' },
   { icon: BarChart3,     name: 'Analytics',     model: 'gemma2-9b',       color: 'text-orange-400',  bg: 'bg-orange-500/10',  ring: 'ring-orange-500/30' },
+]
+
+// ── Event idea suggestions ────────────────────────────────────────────────────
+const ideaSuggestions = [
+  { icon: Cpu,          title: 'AI & Automation Hackathon',      domain: 'Technology',    budget: '$15K–$40K', color: 'text-blue-400',    bg: 'bg-blue-500/10',    ring: 'ring-blue-500/20' },
+  { icon: Leaf,         title: 'GreenTech Climate Hackathon',    domain: 'Environment',   budget: '$10K–$30K', color: 'text-emerald-400', bg: 'bg-emerald-500/10', ring: 'ring-emerald-500/20' },
+  { icon: Coins,        title: 'FinTech Innovation Sprint',      domain: 'Finance',       budget: '$8K–$25K',  color: 'text-orange-400',  bg: 'bg-orange-500/10',  ring: 'ring-orange-500/20' },
+  { icon: HeartPulse,   title: 'HealthTech & MedAI Hackathon',  domain: 'Healthcare',    budget: '$8K–$22K',  color: 'text-rose-400',    bg: 'bg-rose-500/10',    ring: 'ring-rose-500/20' },
+  { icon: GraduationCap,title: 'Open Source Contribution Sprint',domain: 'Technology',   budget: '$10K–$28K', color: 'text-cyan-400',    bg: 'bg-cyan-500/10',    ring: 'ring-cyan-500/20' },
+  { icon: Rocket,       title: 'Startup Weekend & Pitchfest',   domain: 'Entrepreneurship',budget: '$5K–$18K',color: 'text-purple-400',  bg: 'bg-purple-500/10',  ring: 'ring-purple-500/20' },
 ]
 
 export default function OrganizerDashboard() {
@@ -139,6 +153,44 @@ export default function OrganizerDashboard() {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Event Ideas for You */}
+      <div className="glass border border-white/10 rounded-2xl mb-6 animate-fade-in-up delay-300">
+        <div className="flex items-center justify-between p-5 border-b border-white/10">
+          <div className="flex items-center gap-2">
+            <Lightbulb className="w-4 h-4 text-purple-400" />
+            <h2 className="text-sm font-semibold text-white">Event Ideas for You</h2>
+            <span className="text-xs text-slate-500 ml-1 hidden sm:inline">— trending formats that attract strong sponsors</span>
+          </div>
+          <Link
+            to="/organizer/events/new"
+            className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 transition-colors"
+          >
+            Create event <ChevronRight className="w-3 h-3" />
+          </Link>
+        </div>
+        <div className="p-4 grid grid-cols-2 md:grid-cols-3 gap-3">
+          {ideaSuggestions.map((idea) => {
+            const Icon = idea.icon
+            return (
+              <Link
+                key={idea.title}
+                to="/organizer/events/new"
+                className={`flex items-start gap-3 p-3 rounded-xl ${idea.bg} ring-1 ${idea.ring} hover:ring-2 hover:scale-[1.02] transition-all duration-150 cursor-pointer group`}
+              >
+                <div className="w-8 h-8 rounded-lg bg-black/20 flex items-center justify-center flex-shrink-0">
+                  <Icon className={`w-4 h-4 ${idea.color}`} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white leading-tight">{idea.title}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{idea.domain}</p>
+                  <p className={`text-xs font-bold ${idea.color} mt-0.5`}>{idea.budget}</p>
+                </div>
+              </Link>
+            )
+          })}
         </div>
       </div>
 

@@ -59,17 +59,35 @@
   50%       { transform: translateY(-8px); }
 }
 
+@keyframes pulseSlow {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50%       { opacity: 1;   transform: scale(1.08); }
+}
+
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes borderGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0); }
+  50%       { box-shadow: 0 0 20px 4px rgba(59,130,246,0.25); }
+}
+
 @keyframes slideInLeft {
   from { opacity: 0; transform: translateX(-30px); }
   to   { opacity: 1; transform: translateX(0); }
 }
 
 /* ─── Utility classes ────────────────────────────────────── */
-.animate-fade-in-up   { animation: fadeInUp  0.65s ease both; }
-.animate-fade-in-down { animation: fadeInDown 0.5s ease both; }
-.animate-fade-in      { animation: fadeIn    0.5s ease both; }
-.animate-float        { animation: float     4s ease-in-out infinite; }
-.animate-slide-left   { animation: slideInLeft 0.6s ease both; }
+.animate-fade-in-up   { animation: fadeInUp    0.65s ease both; }
+.animate-fade-in-down { animation: fadeInDown  0.5s  ease both; }
+.animate-fade-in      { animation: fadeIn      0.5s  ease both; }
+.animate-float        { animation: float       4s    ease-in-out infinite; }
+.animate-slide-left   { animation: slideInLeft 0.6s  ease both; }
+.animate-pulse-slow   { animation: pulseSlow   6s    ease-in-out infinite; }
+.animate-border-glow  { animation: borderGlow  3s    ease-in-out infinite; }
 
 .delay-100 { animation-delay: 0.1s; }
 .delay-200 { animation-delay: 0.2s; }

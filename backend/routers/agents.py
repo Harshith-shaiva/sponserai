@@ -9,9 +9,8 @@ from schemas.schemas import (
     DiscoveryRequest, MatchmakingRequest, GenerateProposalRequest,
     SponsorProfileResponse, MatchResponse, ProposalResponse,
 )
-from agents.discovery import DiscoveryAgent
-from agents.matchmaking import MatchmakingAgent
-from agents.communication import CommunicationAgent
+# NOTE: Agent imports are lazy (inside each route handler) to avoid loading
+# heavy ML libraries (chromadb, sentence-transformers, litellm) at startup.
 from governance.audit import write_audit_log
 
 router = APIRouter()
@@ -39,6 +38,7 @@ def run_discovery(
     Run the Discovery Agent for an event.
     Discovers 5-8 potential sponsor companies and stores them in the database.
     """
+    from agents.discovery import DiscoveryAgent  # lazy import
     event = _verify_event_ownership(payload.event_id, current_user, db)
 
     agent = DiscoveryAgent()
@@ -61,6 +61,7 @@ def run_matchmaking(
     """
     event = _verify_event_ownership(payload.event_id, current_user, db)
 
+    from agents.matchmaking import MatchmakingAgent  # lazy import
     agent = MatchmakingAgent()
     matches = agent.run(event=event, db=db, user_id=current_user.id)
 
@@ -144,6 +145,7 @@ def generate_proposal(
     Generate a sponsorship proposal draft for an approved match.
     Saved as pending_approval — requires organizer to explicitly approve before sending.
     """
+    from agents.communication import CommunicationAgent  # lazy import
     match = db.query(Match).filter(Match.id == payload.match_id).first()
     if not match:
         raise HTTPException(status_code=404, detail="Match not found")
@@ -173,6 +175,7 @@ def approve_proposal(
     """
     Human-in-the-loop approval gate. Organizer approves → email is sent.
     """
+    from agents.communication import CommunicationAgent  # lazy import
     proposal = db.query(Proposal).filter(Proposal.id == proposal_id).first()
     if not proposal:
         raise HTTPException(status_code=404, detail="Proposal not found")
@@ -228,6 +231,7 @@ def generate_followup(
     current_user: User = Depends(require_role(["organizer", "admin"])),
 ):
     """Generate a follow-up email for a sent proposal with no response."""
+    from agents.communication import CommunicationAgent  # lazy import
     proposal = db.query(Proposal).filter(Proposal.id == proposal_id).first()
     if not proposal:
         raise HTTPException(status_code=404, detail="Proposal not found")

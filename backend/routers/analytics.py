@@ -4,11 +4,9 @@ from sqlalchemy.orm import Session
 from database import get_db
 from auth.dependencies import get_current_user, require_role
 from models.models import User
-from agents.analytics import AnalyticsAgent
+# AnalyticsAgent imported lazily inside handlers — avoids loading heavy ML libs at startup
 
 router = APIRouter()
-
-_agent = AnalyticsAgent()
 
 
 @router.get("/organizer/summary")
@@ -17,7 +15,8 @@ def organizer_summary(
     current_user: User = Depends(require_role(["organizer", "admin"])),
 ):
     """Per-organizer dashboard stats."""
-    return _agent.get_organizer_summary(organizer_id=current_user.id, db=db)
+    from agents.analytics import AnalyticsAgent  # lazy import
+    return AnalyticsAgent().get_organizer_summary(organizer_id=current_user.id, db=db)
 
 
 @router.get("/sponsor/summary")
@@ -26,7 +25,8 @@ def sponsor_summary(
     current_user: User = Depends(require_role(["sponsor", "admin"])),
 ):
     """Per-sponsor dashboard stats."""
-    return _agent.get_sponsor_summary(user_id=current_user.id, db=db)
+    from agents.analytics import AnalyticsAgent  # lazy import
+    return AnalyticsAgent().get_sponsor_summary(user_id=current_user.id, db=db)
 
 
 @router.get("/admin/summary")
@@ -35,8 +35,10 @@ def admin_summary(
     current_user: User = Depends(require_role(["admin"])),
 ):
     """Platform-wide admin stats."""
-    metrics = _agent.get_admin_summary(db=db)
-    insights = _agent.generate_insights(metrics=metrics, db=db)
+    from agents.analytics import AnalyticsAgent  # lazy import
+    agent = AnalyticsAgent()
+    metrics = agent.get_admin_summary(db=db)
+    insights = agent.generate_insights(metrics=metrics, db=db)
     return {**metrics, "insights": insights}
 
 

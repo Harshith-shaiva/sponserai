@@ -22,6 +22,7 @@ import ProposalsPage from '@/pages/organizer/ProposalsPage'
 import SponsorDashboard from '@/pages/sponsor/Dashboard'
 import InboxPage from '@/pages/sponsor/InboxPage'
 import SponsorProfilePage from '@/pages/sponsor/ProfilePage'
+import SponsorEventDetailPage from '@/pages/sponsor/EventDetailPage'
 
 // Admin pages
 import AdminDashboard from '@/pages/admin/Dashboard'
@@ -78,6 +79,7 @@ export default function App() {
         <Route index element={<SponsorDashboard />} />
         <Route path="inbox" element={<InboxPage />} />
         <Route path="profile" element={<SponsorProfilePage />} />
+        <Route path="events/:id" element={<SponsorEventDetailPage />} />
       </Route>
 
       {/* Admin */}

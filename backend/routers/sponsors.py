@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
-from models.models import User, SponsorProfile, Proposal, ProposalStatus
+from models.models import User, SponsorProfile, Proposal, ProposalStatus, Event, EventStatus, AuditLog
 from schemas.schemas import SponsorProfileCreate, SponsorProfileResponse
 from auth.dependencies import get_current_user, require_role
+from datetime import datetime
 
 router = APIRouter()
 
@@ -76,6 +77,99 @@ def get_sponsor_proposals(
             "content": p.content,
             "status": p.status.value,
             "created_at": p.created_at,
+        })
+    return result
+
+
+@router.get("/events/{event_id}")
+def get_sponsorable_event(
+    event_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(["sponsor"])),
+):
+    """Return full detail of a single sponsorable event."""
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    organizer = event.organizer
+    return {
+        "id": event.id,
+        "title": event.title,
+        "description": event.description,
+        "domain": event.domain,
+        "audience_size": event.audience_size,
+        "budget_range": event.budget_range,
+        "date": event.date,
+        "location": event.location,
+        "status": event.status.value,
+        "match_count": len(event.matches) if event.matches else 0,
+        "organizer_name": organizer.full_name if organizer else "",
+        "organizer_email": organizer.email if organizer else "",
+        "created_at": event.created_at.isoformat() if event.created_at else "",
+    }
+
+
+@router.post("/events/{event_id}/interest")
+def express_interest(
+    event_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(["sponsor"])),
+):
+    """Sponsor expresses interest in an event — logs the action."""
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    profile = db.query(SponsorProfile).filter(SponsorProfile.user_id == current_user.id).first()
+    # Log the interest expression in audit trail
+    log = AuditLog(
+        user_id=current_user.id,
+        action="sponsor_interest",
+        entity_type="event",
+        entity_id=event_id,
+        timestamp=datetime.utcnow(),
+        extra_data={
+            "sponsor_name": profile.company_name if profile else current_user.full_name,
+            "event_title": event.title,
+        },
+    )
+    db.add(log)
+    db.commit()
+    return {
+        "message": "Interest recorded. The event organizer will be notified.",
+        "event_title": event.title,
+        "organizer_name": event.organizer.full_name if event.organizer else "",
+    }
+
+
+@router.get("/events")
+def get_sponsorable_events(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role(["sponsor"])),
+):
+    """Return all active/matched events that are open for sponsorship."""
+    from models.models import Event, EventStatus
+    events = (
+        db.query(Event)
+        .filter(Event.status.in_([EventStatus.active, EventStatus.matched]))
+        .order_by(Event.created_at.desc())
+        .all()
+    )
+    result = []
+    for e in events:
+        organizer = e.organizer
+        result.append({
+            "id": e.id,
+            "title": e.title,
+            "description": e.description,
+            "domain": e.domain,
+            "audience_size": e.audience_size,
+            "budget_range": e.budget_range,
+            "date": e.date,
+            "location": e.location,
+            "status": e.status.value,
+            "match_count": len(e.matches) if e.matches else 0,
+            "organizer_name": organizer.full_name if organizer else "",
+            "created_at": e.created_at.isoformat() if e.created_at else "",
         })
     return result
 
