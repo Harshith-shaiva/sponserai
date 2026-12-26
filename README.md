@@ -2,14 +2,20 @@
 
 An AI-powered platform that connects colleges, hackathon organizers, and skill development program coordinators with the right sponsors using a multi-agent AI system.
 
-## Architecture
+## Tech Stack
 
-- **Frontend:** React 18 + Vite + TypeScript + Tailwind CSS + shadcn/ui
-- **Backend:** FastAPI (Python 3.11)
-- **Database:** PostgreSQL + ChromaDB (vector store)
-- **LLM Gateway:** LiteLLM → Groq (llama3-70b, mixtral-8x7b, gemma2-9b, llama-guard)
-- **Observability:** Langfuse
-- **Deployment:** Vercel (frontend) + Railway (backend)
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite 5, TypeScript, Tailwind CSS 3, Radix UI, Zustand, Recharts, Sonner |
+| Backend | FastAPI, Uvicorn, SQLAlchemy 2, Alembic, Pydantic 2 |
+| Auth | JWT (python-jose) + bcrypt (passlib), role-based access (admin / organizer / sponsor) |
+| Relational DB | SQLite for local development, PostgreSQL for deployment (`DATABASE_URL`) |
+| Vector DB | ChromaDB (embedded, persistent) with `all-MiniLM-L6-v2` sentence-transformer embeddings |
+| LLM Gateway | LiteLLM → Groq |
+| Observability | Langfuse (enabled when `LANGFUSE_*` keys are set) |
+| Tools | Tavily web search and SendGrid email, both fall back to mock/log output without keys |
+| UI theme | Futuristic dark theme: neon cyan/violet accents, grid background, glass cards |
+| Deployment target | Vercel (frontend) + Railway/Render (backend, `backend/Dockerfile`) |
 
 ## Project Structure
 
@@ -95,13 +101,17 @@ VITE_API_BASE_URL=http://localhost:8000
 
 ## Agents
 
-| Agent | Model | Purpose |
+All agents call Groq through LiteLLM. Model constants live in `backend/llm/gateway.py`
+and are currently all set to `groq/qwen/qwen3.8-27b`, because it was the only model with JSON-mode
+support on the project's key. Change a constant to point an agent at a different model.
+
+| Agent | Model constant | Purpose |
 |---|---|---|
-| Discovery Agent | groq/llama3-70b-8192 | Finds potential sponsors for an event |
-| Matchmaking Agent | groq/mixtral-8x7b-32768 | Scores sponsor-event compatibility |
-| Communication Agent | groq/llama3-70b-8192 | Generates sponsorship proposals |
-| Analytics Agent | groq/gemma2-9b-it | Computes insights and ROI metrics |
-| Guardrails | groq/llama-guard-3-8b | Content safety on all agent outputs |
+| Discovery Agent | `DISCOVERY_MODEL` | Finds potential sponsors for an event |
+| Matchmaking Agent | `MATCHMAKING_MODEL` | Scores sponsor-event compatibility (ChromaDB similarity + LLM) |
+| Communication Agent | `COMMUNICATION_MODEL` | Generates sponsorship proposals (human approval required) |
+| Analytics Agent | `ANALYTICS_MODEL` | Computes insights and ROI metrics |
+| Guardrails | `GUARDRAIL_MODEL` | Content-safety check on generated proposals |
 
 ## Dashboards
 
@@ -113,11 +123,11 @@ VITE_API_BASE_URL=http://localhost:8000
 
 - ✅ Working Agentic AI Dashboard (3 role dashboards)
 - ✅ Multi-Agent System (4 specialized agents)
-- ✅ Multiple LLM Providers (5 different Groq models via LiteLLM)
+- ✅ LLM routing via LiteLLM (per-agent model constants, Groq provider)
 - ✅ MCP Tool Integration (Web Search + Email MCP)
 - ✅ Memory & Vector DB (ChromaDB)
 - ✅ LLM Gateway & Cost Monitoring (LiteLLM + token dashboard)
 - ✅ Observability (Langfuse traces)
 - ✅ Guardrails & Human-in-the-Loop (content moderation + proposal approval)
 - ✅ AI Governance (RBAC + audit trail + agent permissions)
-- ✅ Deployed Application (Vercel + Railway)
+- ⏳ Deployed Application (deployment files are ready: `frontend/vercel.json`, `backend/Dockerfile`)

@@ -76,11 +76,15 @@ export default function SponsorEventDetailPage() {
     if (!id) return
     setExpressing(true)
     try {
-      await api.post(`/sponsors/events/${id}/interest`)
+      const r = await api.post(`/sponsors/events/${id}/interest`, { tier: selectedTier })
       setExpressed(true)
-      toast.success('Interest recorded! The organizer has been notified.')
+      if (r.data?.already_applied) {
+        toast.info('You have already applied to sponsor this event.')
+      } else {
+        toast.success('Application sent! The organizer can now see it on their dashboard.')
+      }
     } catch {
-      toast.error('Failed to express interest. Please try again.')
+      toast.error('Failed to submit application. Please try again.')
     } finally {
       setExpressing(false)
     }
@@ -227,7 +231,7 @@ export default function SponsorEventDetailPage() {
               <h2 className="text-sm font-bold text-white">Sponsor This Event</h2>
             </div>
             <p className="text-xs text-slate-400 leading-relaxed mb-5">
-              Express your interest to sponsor <span className="text-white font-medium">{event.title}</span>.
+              Apply to sponsor <span className="text-white font-medium">{event.title}</span>.
               {selectedTier && <> You've selected the <span className="font-semibold text-white">{selectedTier}</span> tier.</>}
               {' '}The organizer will receive a notification and reach out to finalise details.
             </p>
@@ -235,9 +239,9 @@ export default function SponsorEventDetailPage() {
             {expressed ? (
               <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 text-center">
                 <CheckCircle className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-                <p className="text-sm font-semibold text-emerald-400">Interest Recorded!</p>
+                <p className="text-sm font-semibold text-emerald-400">Application Submitted!</p>
                 <p className="text-xs text-slate-400 mt-1">
-                  The organizer has been notified. Check your inbox for proposals.
+                  The organizer can see your application. Check your inbox for proposals.
                 </p>
               </div>
             ) : (
@@ -253,7 +257,7 @@ export default function SponsorEventDetailPage() {
                 {expressing ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Sending…</>
                 ) : (
-                  <><Handshake className="w-4 h-4" /> Express Interest{selectedTier ? ` — ${selectedTier}` : ''}</>
+                  <><Handshake className="w-4 h-4" /> Apply to Sponsor{selectedTier ? ` — ${selectedTier}` : ''}</>
                 )}
               </button>
             )}

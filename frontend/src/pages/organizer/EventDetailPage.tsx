@@ -30,6 +30,10 @@ interface Match {
   compatibility_score: number
   rationale: string
   status: string
+  applied?: boolean
+  applied_tier?: string | null
+  applied_at?: string | null
+
 }
 
 type AgentStatus = 'idle' | 'running' | 'done' | 'error'
@@ -308,6 +312,11 @@ export default function EventDetailPage() {
               <h2 className="text-sm font-semibold text-white">Sponsor Matches</h2>
               <p className="text-xs text-slate-500 mt-0.5">{matches.length} sponsors ranked by AI compatibility</p>
             </div>
+            {matches.some((m) => m.applied) && (
+              <span className="text-xs px-3 py-1 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                {matches.filter((m) => m.applied).length} sponsor application{matches.filter((m) => m.applied).length > 1 ? 's' : ''}
+              </span>
+            )}
           </div>
           <div className="divide-y divide-white/5">
             {matches.map((match, i) => (
@@ -332,6 +341,13 @@ export default function EventDetailPage() {
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${matchStatusCls[match.status] ?? matchStatusCls.pending}`}>
                       {match.status}
                     </span>
+                    {match.applied && (
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <CheckCircle className="w-3 h-3" />
+                        Sponsor Applied{match.applied_tier ? ` · ${match.applied_tier}` : ''}
+                        {match.applied_at ? ` · ${formatDate(match.applied_at)}` : ''}
+                      </span>
+                    )}
                     {match.website && (
                       <a
                         href={match.website}

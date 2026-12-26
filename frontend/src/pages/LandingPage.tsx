@@ -1,17 +1,45 @@
 import { Link } from 'react-router-dom'
 import {
-  Zap, Users, Brain, MessageSquare, BarChart3, Shield, CheckCircle,
-  ArrowRight, Search, Star, Calendar, MapPin, Lightbulb, Rocket,
+  Zap, Users, CheckCircle,
+  ArrowRight, Calendar, MapPin, Lightbulb, Rocket,
   Cpu, Leaf, HeartPulse, Coins, Globe, GraduationCap, Trophy, ChevronRight,
+  Building2, Check,
 } from 'lucide-react'
 
-const features = [
-  { icon: Brain,        title: 'AI-Powered Discovery',  description: 'Discovery Agent uses Groq LLaMA-70B to find best-fit sponsors based on your event domain, audience, and budget.', color: 'text-blue-400',    bg: 'bg-blue-500/10 border-blue-500/20',    glow: 'hover:shadow-blue-500/20' },
-  { icon: Users,        title: 'Smart Matchmaking',      description: 'Matchmaking Agent scores sponsor-event compatibility using ChromaDB vector similarity and LLM reasoning.',          color: 'text-purple-400',  bg: 'bg-purple-500/10 border-purple-500/20',  glow: 'hover:shadow-purple-500/20' },
-  { icon: MessageSquare,title: 'Automated Proposals',    description: 'Communication Agent crafts personalized sponsorship proposals. You review and approve before anything is sent.',    color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20', glow: 'hover:shadow-emerald-500/20' },
-  { icon: BarChart3,    title: 'Analytics & Insights',   description: 'Analytics Agent tracks conversion rates, deal values, and generates AI-powered insights for smarter decisions.',    color: 'text-orange-400',  bg: 'bg-orange-500/10 border-orange-500/20',  glow: 'hover:shadow-orange-500/20' },
-  { icon: Shield,       title: 'Built-in Guardrails',    description: 'Every proposal passes through LLaMA-Guard content moderation. Human-in-the-loop approval ensures quality.',        color: 'text-rose-400',    bg: 'bg-rose-500/10 border-rose-500/20',      glow: 'hover:shadow-rose-500/20' },
-  { icon: Star,         title: 'AI Governance',          description: 'Full RBAC, audit trail, and agent permission system. Every AI action is logged and traceable.',                    color: 'text-cyan-400',    bg: 'bg-cyan-500/10 border-cyan-500/20',      glow: 'hover:shadow-cyan-500/20' },
+const navLinks = [
+  { label: 'Events',       href: '#events' },
+  { label: 'For you',      href: '#audiences' },
+]
+
+const audiences = [
+  {
+    icon: Calendar, title: 'For Event Organizers', tag: 'Raise funding faster',
+    color: 'text-blue-400', bg: 'bg-blue-500/10', border: 'border-blue-500/20',
+    points: [
+      'Post your event in minutes with domain, audience and budget',
+      'Get an AI-ranked shortlist of best-fit sponsors',
+      'Review and approve every AI-drafted proposal before it is sent',
+      'Track applications, proposals and deals from one dashboard',
+    ],
+    cta: 'Post Your Event',
+  },
+  {
+    icon: Building2, title: 'For Sponsors', tag: 'Reach the right audiences',
+    color: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20',
+    points: [
+      'Browse live events by domain, audience size and budget',
+      'View full event details and sponsorship tiers',
+      'Apply to sponsor an event in a single click',
+      'Respond to organizer proposals from your inbox',
+    ],
+    cta: 'Become a Sponsor',
+  },
+]
+
+const previewMatches = [
+  { name: 'Microsoft', industry: 'Technology', score: 94, tone: 'bg-emerald-400' },
+  { name: 'Razorpay',  industry: 'Fintech',    score: 88, tone: 'bg-emerald-400' },
+  { name: 'Amazon',    industry: 'E-commerce', score: 81, tone: 'bg-amber-400' },
 ]
 
 const stats = [
@@ -19,13 +47,6 @@ const stats = [
   { value: '26+',  label: 'Sponsors' },
   { value: '$300K',label: 'Deals Closed' },
   { value: '100%', label: 'Human-approved' },
-]
-
-const pipeline = [
-  { icon: Search,        label: 'Discovery',     desc: 'Finds sponsors',       color: 'text-blue-400',    ring: 'ring-blue-500/40',    bg: 'bg-blue-500/10' },
-  { icon: Users,         label: 'Matchmaking',   desc: 'Scores compatibility', color: 'text-purple-400',  ring: 'ring-purple-500/40',  bg: 'bg-purple-500/10' },
-  { icon: MessageSquare, label: 'Communication', desc: 'Writes proposals',     color: 'text-emerald-400', ring: 'ring-emerald-500/40', bg: 'bg-emerald-500/10' },
-  { icon: BarChart3,     label: 'Analytics',     desc: 'Measures results',     color: 'text-orange-400',  ring: 'ring-orange-500/40',  bg: 'bg-orange-500/10' },
 ]
 
 // ── Ongoing / Featured Events (static showcase on landing page) ───────────────
@@ -186,13 +207,20 @@ export default function LandingPage() {
     <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
 
       {/* ── Navbar ── */}
-      <nav className="border-b border-white/10 px-6 py-4 sticky top-0 z-50 bg-slate-950/80 backdrop-blur-md animate-fade-in-down">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
+      <nav className="border-b border-white/10 px-6 lg:px-12 xl:px-16 py-4 sticky top-0 z-50 bg-slate-950/80 backdrop-blur-md animate-fade-in-down">
+        <div className="w-full flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center glow-card">
               <Zap className="w-4 h-4 text-white" />
             </div>
             <span className="text-xl font-bold text-white">SponsorAI</span>
+          </div>
+          <div className="hidden md:flex items-center gap-8">
+            {navLinks.map((l) => (
+              <a key={l.href} href={l.href} className="text-sm text-slate-400 hover:text-white transition-colors font-medium">
+                {l.label}
+              </a>
+            ))}
           </div>
           <div className="flex items-center gap-3">
             <Link to="/login" className="text-sm text-slate-400 hover:text-white transition-colors font-medium">
@@ -209,26 +237,26 @@ export default function LandingPage() {
       </nav>
 
       {/* ── Hero ── */}
-      <section className="relative max-w-6xl mx-auto px-6 py-28 text-center">
+      <section className="relative w-full px-6 lg:px-12 xl:px-16 pt-24 pb-16 text-center overflow-hidden">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[450px] bg-blue-600/10 rounded-full blur-3xl pointer-events-none animate-pulse-slow" />
         <div className="absolute top-20 left-1/4 w-[300px] h-[300px] bg-purple-600/8 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute top-10 right-1/4 w-[250px] h-[250px] bg-cyan-600/6 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative">
-          <div className="inline-flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 px-4 py-1.5 rounded-full text-sm font-medium mb-8 animate-fade-in-up">
+          <div className="inline-flex items-center gap-2 bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 px-4 py-1.5 rounded-full text-sm font-medium mb-8 animate-fade-in-up">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
             </span>
-            Agentic AI-Powered Platform — 14 Events Live Now
+            AI-powered sponsorship marketplace — 14 events live now
           </div>
-          <h1 className="text-6xl md:text-7xl font-black mb-6 leading-tight tracking-tight animate-fade-in-up delay-100">
+          <h1 className="text-5xl md:text-6xl font-extrabold mb-6 leading-[1.1] tracking-tight animate-fade-in-up delay-100">
             Connect Events with the
             <br />
             <span className="gradient-text">Right Sponsors</span>
             <span className="text-white"> — Instantly</span>
           </h1>
-          <p className="text-lg text-slate-400 mb-12 max-w-2xl mx-auto leading-relaxed animate-fade-in-up delay-200">
+          <p className="text-lg text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed animate-fade-in-up delay-200">
             SponsorAI uses multi-agent AI to match college events, hackathons, and skill programs
             with ideal sponsors — handling discovery, matchmaking, proposals, and deal management end-to-end.
           </p>
@@ -247,12 +275,54 @@ export default function LandingPage() {
               Become a Sponsor
             </Link>
           </div>
+          <div className="flex items-center justify-center gap-x-6 gap-y-2 flex-wrap mt-8 text-xs text-slate-500 animate-fade-in-up delay-300">
+            {['Free to start', 'Human-approved proposals', 'Full audit trail'].map((t) => (
+              <span key={t} className="flex items-center gap-1.5">
+                <Check className="w-3.5 h-3.5 text-emerald-400" /> {t}
+              </span>
+            ))}
+          </div>
+
+          {/* Product preview */}
+          <div className="relative max-w-3xl mx-auto mt-16 text-left animate-fade-in-up delay-400">
+            <div className="absolute -inset-4 bg-gradient-to-r from-blue-600/20 via-purple-600/20 to-emerald-600/20 blur-2xl rounded-3xl pointer-events-none" />
+            <div className="relative glass border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+              <div className="flex items-center gap-2 px-4 py-3 border-b border-white/10 bg-black/20">
+                <span className="w-2.5 h-2.5 rounded-full bg-red-400/70" />
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/70" />
+                <span className="ml-3 text-xs text-slate-500">DevFest India 2025 · Sponsor Matches</span>
+              </div>
+              <div className="p-5 space-y-3">
+                {previewMatches.map((m) => (
+                  <div key={m.name} className="flex items-center gap-4 bg-slate-900/60 border border-white/5 rounded-xl px-4 py-3">
+                    <div className="w-9 h-9 rounded-lg bg-slate-800 ring-1 ring-white/10 flex items-center justify-center flex-shrink-0">
+                      <Building2 className="w-4 h-4 text-slate-400" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-white">{m.name}</p>
+                      <p className="text-xs text-slate-500">{m.industry}</p>
+                    </div>
+                    <div className="hidden sm:block w-40">
+                      <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                        <div className={`h-full rounded-full ${m.tone}`} style={{ width: `${m.score}%` }} />
+                      </div>
+                    </div>
+                    <span className="text-sm font-bold text-emerald-400 w-10 text-right">{m.score}</span>
+                    <span className="hidden sm:inline text-xs px-2.5 py-1 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 font-medium">
+                      Draft proposal
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ── Stats ── */}
       <section className="border-y border-white/10 bg-white/3 animate-fade-in-up delay-400">
-        <div className="max-w-6xl mx-auto px-6 py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div className="w-full px-6 lg:px-12 xl:px-16 py-14 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
           {stats.map((stat, i) => (
             <div key={stat.label} className={`animate-fade-in-up delay-${(i + 1) * 100}`}>
               <div className="text-5xl font-black gradient-text mb-2">{stat.value}</div>
@@ -263,7 +333,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── Ongoing Events ── */}
-      <section className="max-w-6xl mx-auto px-6 py-24">
+      <section id="events" className="w-full px-6 lg:px-12 xl:px-16 py-24 scroll-mt-20">
         <div className="flex items-end justify-between mb-12 animate-fade-in-up">
           <div>
             <div className="inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-xs font-medium mb-3">
@@ -339,58 +409,46 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Agent Pipeline ── */}
-      <section className="max-w-6xl mx-auto px-6 py-16 pb-24">
-        <div className="text-center mb-16 animate-fade-in-up">
-          <h2 className="text-3xl font-bold text-white mb-3">How It Works</h2>
-          <p className="text-slate-400 text-lg">4 specialized AI agents working in sequence</p>
+      {/* ── Audiences ── */}
+      <section id="audiences" className="w-full px-6 lg:px-12 xl:px-16 py-8 pb-24 scroll-mt-20">
+        <div className="text-center mb-14 animate-fade-in-up">
+          <h2 className="text-3xl font-bold text-white mb-3">Built for Both Sides of the Deal</h2>
+          <p className="text-slate-400 text-lg">One platform for organizers seeking funding and sponsors seeking reach</p>
         </div>
-        <div className="relative flex flex-col md:flex-row items-center justify-between gap-4">
-          {pipeline.map((step, i) => (
-            <div key={step.label} className="flex md:flex-col items-center gap-4 md:gap-0 flex-1 w-full animate-fade-in-up" style={{ animationDelay: `${i * 0.15}s` }}>
-              <div className={`relative w-16 h-16 rounded-2xl ${step.bg} ring-1 ${step.ring} flex items-center justify-center flex-shrink-0 animate-float`} style={{ animationDelay: `${i * 0.5}s` }}>
-                <step.icon className={`w-7 h-7 ${step.color}`} />
-                <span className="absolute -top-2 -right-2 w-5 h-5 bg-slate-800 border border-white/10 rounded-full text-xs flex items-center justify-center text-slate-400 font-bold">{i + 1}</span>
-              </div>
-              <div className="md:mt-4 text-center md:text-center">
-                <p className={`font-semibold ${step.color} text-sm`}>{step.label}</p>
-                <p className="text-slate-500 text-xs mt-0.5">{step.desc}</p>
-              </div>
-              {i < pipeline.length - 1 && (
-                <div className="hidden md:flex absolute items-center text-slate-700" style={{ left: `calc(${(i + 1) * 25}% - 12px)`, top: '28px' }}>
-                  <ArrowRight className="w-5 h-5" />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Features ── */}
-      <section className="max-w-6xl mx-auto px-6 py-8 pb-24">
-        <div className="text-center mb-16 animate-fade-in-up">
-          <h2 className="text-3xl font-bold text-white mb-3">Powered by 4 Specialized AI Agents</h2>
-          <p className="text-slate-400 text-lg">Each agent handles a distinct phase of the sponsorship lifecycle</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {features.map((f, i) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {audiences.map((a, i) => (
             <div
-              key={f.title}
-              className={`glass border rounded-2xl p-6 transition-all duration-300 hover:shadow-2xl ${f.glow} hover:-translate-y-1 cursor-default animate-fade-in-up`}
+              key={a.title}
+              className={`glass border ${a.border} rounded-2xl p-8 hover:-translate-y-1 transition-all duration-300 animate-fade-in-up`}
               style={{ animationDelay: `${i * 0.1}s` }}
             >
-              <div className={`w-11 h-11 rounded-xl ${f.bg} border flex items-center justify-center mb-4`}>
-                <f.icon className={`w-5 h-5 ${f.color}`} />
+              <div className="flex items-center gap-3 mb-6">
+                <div className={`w-11 h-11 rounded-xl ${a.bg} border ${a.border} flex items-center justify-center`}>
+                  <a.icon className={`w-5 h-5 ${a.color}`} />
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-white">{a.title}</h3>
+                  <p className={`text-xs font-medium ${a.color}`}>{a.tag}</p>
+                </div>
               </div>
-              <h3 className="text-base font-semibold text-white mb-2">{f.title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{f.description}</p>
+              <ul className="space-y-3 mb-8">
+                {a.points.map((p) => (
+                  <li key={p} className="flex items-start gap-2.5 text-sm text-slate-300">
+                    <CheckCircle className={`w-4 h-4 ${a.color} flex-shrink-0 mt-0.5`} />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              <Link to="/register" className={`inline-flex items-center gap-2 text-sm font-semibold ${a.color} hover:opacity-80 transition-opacity`}>
+                {a.cta} <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           ))}
         </div>
       </section>
 
       {/* ── Event Ideas for New Organisers ── */}
-      <section className="max-w-6xl mx-auto px-6 py-8 pb-24">
+      <section className="w-full px-6 lg:px-12 xl:px-16 py-8 pb-24">
         <div className="text-center mb-14 animate-fade-in-up">
           <div className="inline-flex items-center gap-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 px-3 py-1 rounded-full text-xs font-medium mb-4">
             <Lightbulb className="w-3 h-3" />
@@ -475,10 +533,37 @@ export default function LandingPage() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-white/10 py-8 text-center animate-fade-in">
-        <div className="flex items-center justify-center gap-2 text-slate-600">
-          <Zap className="w-4 h-4 text-blue-500" />
-          <span className="text-sm">SponsorAI — Agentic AI-Powered Sponsorship Marketplace</span>
+      <footer className="border-t border-white/10 animate-fade-in">
+        <div className="w-full px-6 lg:px-12 xl:px-16 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
+          <div className="col-span-2">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-7 h-7 bg-blue-500 rounded-lg flex items-center justify-center">
+                <Zap className="w-3.5 h-3.5 text-white" />
+              </div>
+              <span className="text-lg font-bold text-white">SponsorAI</span>
+            </div>
+            <p className="text-sm text-slate-500 max-w-xs leading-relaxed">
+              The agentic AI sponsorship marketplace connecting events with the sponsors that fit them best.
+            </p>
+          </div>
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Platform</h4>
+            <ul className="space-y-2 text-sm text-slate-500">
+              {navLinks.map((l) => (
+                <li key={l.href}><a href={l.href} className="hover:text-white transition-colors">{l.label}</a></li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Account</h4>
+            <ul className="space-y-2 text-sm text-slate-500">
+              <li><Link to="/login" className="hover:text-white transition-colors">Sign in</Link></li>
+              <li><Link to="/register" className="hover:text-white transition-colors">Create account</Link></li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-white/5 py-5 text-center text-xs text-slate-600">
+          © {new Date().getFullYear()} SponsorAI. All rights reserved.
         </div>
       </footer>
     </div>

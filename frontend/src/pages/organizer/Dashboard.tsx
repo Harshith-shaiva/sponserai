@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   Calendar, Users, FileText, TrendingUp, Plus, ArrowRight, Search,
   MessageSquare, BarChart3, Zap, Lightbulb, Cpu, Leaf, Coins,
-  HeartPulse, GraduationCap, Rocket, ChevronRight,
+  HeartPulse, GraduationCap, Rocket, ChevronRight, Handshake, Building2,
 } from 'lucide-react'
 import api from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
@@ -23,6 +23,18 @@ interface RecentEvent {
   date: string
   status: string
   match_count: number
+}
+
+interface Application {
+  event_id: string
+  event_title: string
+  match_id: string
+  match_status: string
+  sponsor_name: string
+  sponsor_email: string
+  industry: string
+  tier: string | null
+  applied_at: string
 }
 
 const agentPipeline = [
@@ -46,17 +58,20 @@ export default function OrganizerDashboard() {
   const { user } = useAuthStore()
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [recentEvents, setRecentEvents] = useState<RecentEvent[]>([])
+  const [applications, setApplications] = useState<Application[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [statsRes, eventsRes] = await Promise.all([
+        const [statsRes, eventsRes, appsRes] = await Promise.all([
           api.get('/analytics/organizer/summary'),
           api.get('/events?limit=5'),
+          api.get('/events/applications').catch(() => ({ data: [] })),
         ])
         setStats(statsRes.data)
         setRecentEvents(eventsRes.data)
+        setApplications(appsRes.data)
       } catch {
         setStats({ total_events: 0, active_matches: 0, proposals_sent: 0, deals_closed: 0 })
         setRecentEvents([])
@@ -154,6 +169,56 @@ export default function OrganizerDashboard() {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Sponsor Applications */}
+      <div className="glass border border-emerald-500/20 rounded-2xl mb-6 animate-fade-in-up delay-300">
+        <div className="flex items-center justify-between p-5 border-b border-white/10">
+          <div className="flex items-center gap-2">
+            <Handshake className="w-4 h-4 text-emerald-400" />
+            <h2 className="text-sm font-semibold text-white">Sponsor Applications</h2>
+            {applications.length > 0 && (
+              <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                {applications.length}
+              </span>
+            )}
+          </div>
+        </div>
+        {applications.length === 0 ? (
+          <div className="p-8 text-center">
+            <p className="text-slate-500 text-sm">No sponsor applications yet</p>
+            <p className="text-slate-600 text-xs mt-1">When sponsors apply to your events, they'll show up here</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-white/5">
+            {applications.map((app) => (
+              <Link
+                key={app.match_id ?? `${app.event_id}-${app.sponsor_email}`}
+                to={`/organizer/events/${app.event_id}`}
+                className="flex items-center justify-between gap-4 p-4 hover:bg-white/5 transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-800 ring-1 ring-white/10 flex items-center justify-center flex-shrink-0">
+                    <Building2 className="w-4 h-4 text-slate-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{app.sponsor_name}</p>
+                    <p className="text-xs text-slate-500 truncate">
+                      applied to <span className="text-slate-300">{app.event_title}</span>
+                      {app.tier ? <> · <span className="text-amber-400">{app.tier}</span></> : null}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 flex-shrink-0">
+                  <span className="text-xs text-slate-500 hidden sm:inline">{formatDate(app.applied_at)}</span>
+                  <span className="text-xs text-blue-400 flex items-center gap-1">
+                    View <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Event Ideas for You */}

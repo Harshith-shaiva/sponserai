@@ -5,15 +5,18 @@
 **Goal:** Build a full-stack, production-quality web application that acts as an AI-powered sponsorship marketplace. College event organizers, hackathon organizers, and skill development program coordinators can post their events, and the platform intelligently discovers, matches, and communicates with potential sponsors using a multi-agent AI system.
 
 **LLM Providers (via LiteLLM Gateway):**
-- Agent 1 — Discovery Agent → `groq/llama3-70b-8192`
-- Agent 2 — Matchmaking Agent → `groq/mixtral-8x7b-32768`
-- Agent 3 — Communication Agent → `groq/llama3-70b-8192`
-- Agent 4 — Analytics Agent → `groq/gemma2-9b-it`
-- Guardrails → `groq/llama-guard-3-8b`
+> Originally planned as separate Groq models per agent (llama3-70b, mixtral-8x7b, gemma2-9b, llama-guard-3-8b).
+> Those were not all available/JSON-capable on the project key, so **all agents currently use `groq/qwen/qwen3.8-27b`**.
+> Constants are in `backend/llm/gateway.py` (`DISCOVERY_MODEL`, `MATCHMAKING_MODEL`, `COMMUNICATION_MODEL`, `ANALYTICS_MODEL`, `GUARDRAIL_MODEL`).
+- Agent 1 — Discovery Agent → `DISCOVERY_MODEL`
+- Agent 2 — Matchmaking Agent → `MATCHMAKING_MODEL`
+- Agent 3 — Communication Agent → `COMMUNICATION_MODEL`
+- Agent 4 — Analytics Agent → `ANALYTICS_MODEL`
+- Guardrails → `GUARDRAIL_MODEL`
 **Frontend:** React + Vite (TypeScript)
 **Backend:** FastAPI (Python)
 **Vector DB:** ChromaDB (local, embedded)
-**Relational DB:** PostgreSQL (via SQLAlchemy)
+**Relational DB:** SQLite for local dev, PostgreSQL for deployment (via SQLAlchemy)
 **Observability:** Langfuse
 **LLM Gateway:** LiteLLM
 **Deployment Target:** Vercel (frontend) + Railway/Render (backend)
@@ -386,15 +389,15 @@ Complete the frontend with full navigation, responsive styling, and deploy both 
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18 + Vite + TypeScript + Tailwind + shadcn/ui |
+| Frontend | React 18 + Vite + TypeScript + Tailwind + Radix UI (futuristic neon/grid theme) |
 | State Management | Zustand |
 | Charts | Recharts |
 | Backend | FastAPI + Python 3.11 |
 | ORM | SQLAlchemy 2.0 + Alembic |
-| Relational DB | PostgreSQL |
+| Relational DB | SQLite (local) / PostgreSQL (deployed) |
 | Vector DB | ChromaDB (embedded) |
 | LLM Gateway | LiteLLM |
-| LLM Providers | Groq — llama3-70b-8192, mixtral-8x7b-32768, gemma2-9b-it, llama-guard-3-8b |
+| LLM Providers | Groq — currently `qwen/qwen3.8-27b` for all agents (see gateway.py) |
 | Observability | Langfuse |
 | Auth | JWT (python-jose + passlib) |
 | Email Tool | SendGrid (MCP stub) |

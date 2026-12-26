@@ -7,6 +7,9 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Deep space base for the tech theme (overrides slate-950 everywhere)
+        slate: { 950: '#050810' },
+        neon: { cyan: '#22d3ee', violet: '#a78bfa', green: '#34d399', pink: '#f472b6' },
         // CSS variable tokens used in index.css (@apply border-border etc.)
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
@@ -29,6 +32,7 @@ export default {
       },
       fontFamily: {
         sans: ['-apple-system', 'Segoe UI', 'system-ui', 'sans-serif'],
+        mono: ['ui-monospace', 'SFMono-Regular', 'Cascadia Code', 'Consolas', 'monospace'],
       },
     },
   },

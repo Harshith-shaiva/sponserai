@@ -1,7 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+from fastapi import APIRouter, Body, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
-from models.models import User, SponsorProfile, Proposal, ProposalStatus, Event, EventStatus, AuditLog
+from models.models import (
+    User, SponsorProfile, Proposal, ProposalStatus, Event, EventStatus, AuditLog,
+    Match, MatchStatus,
+)
 from schemas.schemas import SponsorProfileCreate, SponsorProfileResponse
 from auth.dependencies import get_current_user, require_role
 from datetime import datetime
@@ -112,32 +116,84 @@ def get_sponsorable_event(
 @router.post("/events/{event_id}/interest")
 def express_interest(
     event_id: str,
+    payload: Optional[dict] = Body(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_role(["sponsor"])),
 ):
-    """Sponsor expresses interest in an event — logs the action."""
+    """
+    Sponsor applies to sponsor an event.
+    Creates a pending Match on the event (so the organizer sees it on the event
+    dashboard) and records an audit entry flagging it as a sponsor application.
+    """
     event = db.query(Event).filter(Event.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
+
+    # Make sure the sponsor has a profile to attach the match to
     profile = db.query(SponsorProfile).filter(SponsorProfile.user_id == current_user.id).first()
-    # Log the interest expression in audit trail
-    log = AuditLog(
+    if not profile:
+        profile = SponsorProfile(
+            user_id=current_user.id,
+            company_name=current_user.full_name,
+            industry="Not specified",
+            is_registered=True,
+        )
+        db.add(profile)
+        db.flush()
+
+    tier = (payload or {}).get("tier")
+
+    match = db.query(Match).filter(Match.event_id == event_id, Match.sponsor_id == profile.id).first()
+    already_applied = (
+        db.query(AuditLog)
+        .filter(
+            AuditLog.action == "sponsor_interest",
+            AuditLog.entity_id == event_id,
+            AuditLog.user_id == current_user.id,
+        )
+        .first()
+        is not None
+    )
+    if already_applied and match:
+        return {
+            "message": "You have already applied to this event.",
+            "event_title": event.title,
+            "organizer_name": event.organizer.full_name if event.organizer else "",
+            "already_applied": True,
+        }
+
+    if not match:
+        in_domain = event.domain in (profile.preferred_domains or [])
+        match = Match(
+            event_id=event_id,
+            sponsor_id=profile.id,
+            compatibility_score=90.0 if in_domain else 75.0,
+            rationale=(
+                f"{profile.company_name} applied directly to sponsor this event"
+                + (f" as a {tier}." if tier else ".")
+            ),
+            status=MatchStatus.pending,
+        )
+        db.add(match)
+
+    db.add(AuditLog(
         user_id=current_user.id,
         action="sponsor_interest",
         entity_type="event",
         entity_id=event_id,
         timestamp=datetime.utcnow(),
         extra_data={
-            "sponsor_name": profile.company_name if profile else current_user.full_name,
+            "sponsor_name": profile.company_name,
             "event_title": event.title,
+            "tier": tier,
         },
-    )
-    db.add(log)
+    ))
     db.commit()
     return {
-        "message": "Interest recorded. The event organizer will be notified.",
+        "message": "Application sent. The event organizer will see it on their event dashboard.",
         "event_title": event.title,
         "organizer_name": event.organizer.full_name if event.organizer else "",
+        "already_applied": False,
     }
 
 
