@@ -1,0 +1,17 @@
+{
+  "name": "SponsorAI — Agentic Sponsorship Marketplace",
+  "short_name": "SponsorAI",
+  "description": "Multi-agent AI platform connecting college events, hackathons, and skill programs with ideal sponsors.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050810",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

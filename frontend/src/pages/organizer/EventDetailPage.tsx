@@ -4,10 +4,11 @@ import { toast } from 'sonner'
 import {
   ArrowLeft, Brain, Users, MessageSquare, Loader2, CheckCircle,
   AlertCircle, Building2, Globe, Star, Calendar, MapPin, Coins,
-  Cpu, Leaf, HeartPulse, GraduationCap, Zap, ArrowRight,
+  Cpu, Leaf, HeartPulse, GraduationCap, Zap, ArrowRight, Play, Calculator, Terminal,
 } from 'lucide-react'
 import api from '@/lib/api'
 import { formatDate, getScoreLabel } from '@/lib/utils'
+import { useAuthStore } from '@/stores/authStore'
 
 interface Event {
   id: string
@@ -78,6 +79,10 @@ export default function EventDetailPage() {
   const [discoveryStatus, setDiscoveryStatus] = useState<AgentStatus>('idle')
   const [matchingStatus, setMatchingStatus] = useState<AgentStatus>('idle')
   const [generatingProposal, setGeneratingProposal] = useState<string | null>(null)
+  const [streaming, setStreaming] = useState(false)
+  const [streamProgress, setStreamProgress] = useState(0)
+  const [streamLogs, setStreamLogs] = useState<string[]>([])
+  const { token } = useAuthStore()
 
   useEffect(() => {
     const fetchEvent = async () => {
@@ -136,6 +141,66 @@ export default function EventDetailPage() {
     }
   }
 
+  const runLivePipeline = async () => {
+    if (!id || streaming) return
+    setStreaming(true)
+    setStreamProgress(5)
+    setStreamLogs(['Connecting to live SSE agent stream…'])
+    setDiscoveryStatus('running')
+    setMatchingStatus('idle')
+
+    const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+    try {
+      const response = await fetch(`${base}/agents/pipeline/stream/${id}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!response.ok || !response.body) {
+        throw new Error(`Stream error (${response.status})`)
+      }
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const chunks = buffer.split('\n\n')
+        buffer = chunks.pop() || ''
+
+        for (const chunk of chunks) {
+          const dataLine = chunk.split('\n').find((l) => l.startsWith('data:'))
+          if (!dataLine) continue
+          const payload = JSON.parse(dataLine.slice(5).trim())
+          if (typeof payload.progress === 'number') setStreamProgress(payload.progress)
+          if (payload.message) setStreamLogs((prev) => [...prev.slice(-7), payload.message])
+
+          if (payload.stage === 'discovery_done' || payload.stage === 'discovery_fallback') {
+            setDiscoveryStatus('done')
+          } else if (payload.stage === 'matchmaking') {
+            setMatchingStatus('running')
+          } else if (payload.stage === 'matchmaking_done' || payload.stage === 'matchmaking_fallback') {
+            setMatchingStatus('done')
+          } else if (payload.stage === 'complete') {
+            setDiscoveryStatus('done')
+            setMatchingStatus('done')
+            if (Array.isArray(payload.matches)) {
+              setMatches(payload.matches)
+            }
+            toast.success(payload.message || 'Live pipeline completed!')
+          }
+        }
+      }
+    } catch {
+      setDiscoveryStatus((s) => (s === 'running' ? 'error' : s))
+      setMatchingStatus((s) => (s === 'running' ? 'error' : s))
+      setStreamLogs((prev) => [...prev, 'Stream interrupted — please retry.'])
+      toast.error('Live pipeline stream failed.')
+    } finally {
+      setStreaming(false)
+    }
+  }
+
   if (loadingEvent) {
     return (
       <div className="p-8 min-h-screen bg-slate-950 flex items-center justify-center">
@@ -180,12 +245,20 @@ export default function EventDetailPage() {
                 </span>
               </div>
             </div>
-            <Link
-              to="/organizer/proposals"
-              className="hidden sm:flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 transition-colors flex-shrink-0"
-            >
-              View Proposals <ArrowRight className="w-3 h-3" />
-            </Link>
+            <div className="hidden sm:flex items-center gap-2 flex-shrink-0">
+              <Link
+                to={`/tools?event=${encodeURIComponent(event.title)}&audience=${event.audience_size}`}
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-black/30 border border-white/15 hover:border-cyan-400/50 text-cyan-300 transition-colors"
+              >
+                <Calculator className="w-3.5 h-3.5" /> ROI &amp; Tiers
+              </Link>
+              <Link
+                to="/organizer/proposals"
+                className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-black/30 border border-white/15 hover:border-blue-400/50 text-blue-300 transition-colors"
+              >
+                Proposals <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -213,15 +286,53 @@ export default function EventDetailPage() {
         </div>
       </div>
 
-      {/* ── AI Agent Pipeline ── */}
+      {/* ── AI Agent Pipeline (Live SSE Streaming) ── */}
       <div className="glass border border-white/10 rounded-2xl p-5 mb-6 animate-fade-in-up delay-100">
-        <div className="flex items-center gap-2 mb-5">
-          <Zap className="w-4 h-4 text-blue-400" />
-          <h2 className="text-sm font-semibold text-white">AI Agent Pipeline</h2>
-          <span className="text-xs text-slate-500 ml-1">— run in order to find and contact sponsors</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-cyan-400" />
+            <h2 className="text-sm font-semibold text-white">Live AI Agent Pipeline</h2>
+            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              SSE Streaming
+            </span>
+          </div>
+          <button
+            onClick={runLivePipeline}
+            disabled={streaming}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 via-blue-600 to-purple-600 hover:from-cyan-400 hover:to-purple-500 text-white shadow-lg shadow-cyan-500/20 disabled:opacity-60 transition-all"
+          >
+            {streaming ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+            {streaming ? `Streaming (${streamProgress}%)…` : 'Run Full AI Pipeline'}
+          </button>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
+        {/* Live progress bar & stream log console */}
+        {(streaming || streamLogs.length > 0) && (
+          <div className="mb-5 rounded-xl border border-cyan-500/25 bg-slate-950/90 p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="inline-flex items-center gap-1.5 font-mono text-cyan-300">
+                <Terminal className="w-3.5 h-3.5" /> Live Stream Output
+              </span>
+              <span className="font-mono text-slate-400">{streamProgress}%</span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400 transition-all duration-500"
+                style={{ width: `${streamProgress}%` }}
+              />
+            </div>
+            <div className="space-y-1 font-mono text-[11px] text-slate-300 max-h-32 overflow-y-auto">
+              {streamLogs.map((line, idx) => (
+                <p key={idx} className="flex items-start gap-2">
+                  <span className="text-cyan-500">›</span>
+                  <span>{line}</span>
+                </p>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Step 1 */}
           <div className="bg-blue-500/5 ring-1 ring-blue-500/20 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
@@ -230,14 +341,14 @@ export default function EventDetailPage() {
               </div>
               <div>
                 <p className="text-xs font-bold text-blue-400">Step 1 · Discovery</p>
-                <p className="text-xs text-slate-500">Groq llama3-70b</p>
+                <p className="text-xs text-slate-500">LiteLLM · Groq Qwen</p>
               </div>
               <span className="ml-auto text-lg font-black text-slate-700">1</span>
             </div>
             <p className="text-xs text-slate-500 mb-3 leading-relaxed">Find potential sponsors using AI web discovery</p>
             <button
               onClick={runDiscovery}
-              disabled={discoveryStatus === 'running'}
+              disabled={discoveryStatus === 'running' || streaming}
               className={`w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
                 discoveryStatus === 'done'
                   ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
@@ -253,11 +364,6 @@ export default function EventDetailPage() {
             </button>
           </div>
 
-          {/* Arrow */}
-          <div className="hidden md:flex items-center justify-center">
-            <ArrowRight className="w-5 h-5 text-slate-700" />
-          </div>
-
           {/* Step 2 */}
           <div className="bg-purple-500/5 ring-1 ring-purple-500/20 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
@@ -266,14 +372,14 @@ export default function EventDetailPage() {
               </div>
               <div>
                 <p className="text-xs font-bold text-purple-400">Step 2 · Matchmaking</p>
-                <p className="text-xs text-slate-500">Groq mixtral-8x7b</p>
+                <p className="text-xs text-slate-500">ChromaDB ONNX + LLM</p>
               </div>
               <span className="ml-auto text-lg font-black text-slate-700">2</span>
             </div>
-            <p className="text-xs text-slate-500 mb-3 leading-relaxed">Score compatibility with ChromaDB + LLM reasoning</p>
+            <p className="text-xs text-slate-500 mb-3 leading-relaxed">Score compatibility with semantic vectors + reasoning</p>
             <button
               onClick={runMatchmaking}
-              disabled={matchingStatus === 'running' || discoveryStatus === 'idle'}
+              disabled={matchingStatus === 'running' || streaming}
               className={`w-full flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition-all ${
                 matchingStatus === 'done'
                   ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
@@ -287,18 +393,18 @@ export default function EventDetailPage() {
           </div>
 
           {/* Step 3 info */}
-          <div className="bg-emerald-500/5 ring-1 ring-emerald-500/20 rounded-xl p-4 md:col-start-3 md:row-start-1 md:col-span-1" style={{gridColumn: 3}}>
+          <div className="bg-emerald-500/5 ring-1 ring-emerald-500/20 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center">
                 <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
               </div>
               <div>
                 <p className="text-xs font-bold text-emerald-400">Step 3 · Proposals</p>
-                <p className="text-xs text-slate-500">Groq llama3-70b</p>
+                <p className="text-xs text-slate-500">Guardrails + PDF Export</p>
               </div>
               <span className="ml-auto text-lg font-black text-slate-700">3</span>
             </div>
-            <p className="text-xs text-slate-500 mb-3 leading-relaxed">Generate AI sponsorship proposals for matched sponsors below</p>
+            <p className="text-xs text-slate-500 mb-3 leading-relaxed">Draft proposals with human approval gate & PDF export</p>
             <p className="text-xs text-slate-600 italic">Click "Generate Proposal" on any match below ↓</p>
           </div>
         </div>
