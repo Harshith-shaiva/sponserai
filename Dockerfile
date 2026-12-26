@@ -17,11 +17,10 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y gcc libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# CPU-only torch keeps the image far smaller (needed by sentence-transformers)
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
-
+# Skip sentence-transformers (pulls in ~2 GB of torch); Chroma's ONNX embedder is used instead
 COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN grep -v '^sentence-transformers' requirements.txt > requirements.deploy.txt \
+    && pip install --no-cache-dir -r requirements.deploy.txt
 
 COPY backend/ .
 COPY --from=web /web/dist ./static

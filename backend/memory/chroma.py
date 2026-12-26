@@ -28,9 +28,14 @@ def get_sponsor_collection():
     if _collection is None:
         from chromadb.utils import embedding_functions  # lazy import
         client = get_chroma_client()
-        ef = embedding_functions.SentenceTransformerEmbeddingFunction(
-            model_name="all-MiniLM-L6-v2"
-        )
+        try:
+            ef = embedding_functions.SentenceTransformerEmbeddingFunction(
+                model_name="all-MiniLM-L6-v2"
+            )
+        except Exception:
+            # sentence-transformers (torch) not installed, e.g. the slim deploy image:
+            # Chroma's built-in ONNX embedder uses the same all-MiniLM-L6-v2 model.
+            ef = embedding_functions.DefaultEmbeddingFunction()
         _collection = client.get_or_create_collection(
             name="sponsor_profiles",
             embedding_function=ef,
