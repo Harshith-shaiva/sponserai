@@ -2,7 +2,8 @@ import axios from 'axios'
 import { useAuthStore } from '@/stores/authStore'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000',
+  // Empty string = same origin (single-service deploy); undefined = local dev default
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000',
   headers: {
     'Content-Type': 'application/json',
   },

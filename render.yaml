@@ -1,15 +1,17 @@
 services:
   - type: web
-    name: sponsorai-api
+    name: sponsorai
     runtime: docker
-    rootDir: backend
     dockerfilePath: ./Dockerfile
+    dockerContext: .
     plan: free
-    healthCheckPath: /docs
+    healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
         value: sqlite:///./sponsorai.db
       - key: SECRET_KEY
         generateValue: true
       - key: GROQ_API_KEY
-        sync: false
+        value: not-set   # replace with your real key in the Render dashboard to enable the AI agents
+      - key: SEED_DEMO
+        value: "1"       # loads demo events/sponsors on startup (safe to repeat)
